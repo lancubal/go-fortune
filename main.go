@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"fmt"
 	"log"
+	"math/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // getFortunesDir asks the system fortune command for the fortunes directory location
@@ -53,17 +55,14 @@ func main() {
 			return err
 		}
 
-		// Discard directories
 		if info.IsDir() {
 			return nil
 		}
 
-		// Discard .dat files
 		if filepath.Ext(path) == ".dat" {
 			return nil
 		}
 
-		// Discard offensive fortunes under /off
 		if strings.Contains(path, "/off/") || strings.HasSuffix(path, "/off") {
 			return nil
 		}
@@ -76,5 +75,12 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("Found %d fortune files in %s\n", len(files), dir)
+	if len(files) == 0 {
+		log.Fatal("No fortune files found")
+	}
+
+	rand.Seed(time.Now().UnixNano())
+	randomFile := files[rand.Intn(len(files))]
+
+	fmt.Printf("Selected random file: %s\n", randomFile)
 }
