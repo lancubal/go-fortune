@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"log"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -22,7 +24,6 @@ func getFortunesDir() string {
 		log.Fatalf("error running fortune -f: %v, stderr: %s", err, stderr.String())
 	}
 
-	// Output format example: "100.00% /usr/share/fortune" or stderr in some distributions
 	output := out.String()
 	if output == "" {
 		output = stderr.String()
@@ -33,18 +34,47 @@ func getFortunesDir() string {
 		log.Fatal("Could not determine fortune directory location")
 	}
 
-	// First line contains the directory path, e.g. "100,00% /usr/share/fortune"
 	firstLine := lines[0]
 	parts := strings.Fields(firstLine)
 	if len(parts) < 2 {
 		log.Fatalf("Unexpected output from fortune -f: %s", firstLine)
 	}
 
-	dirPath := parts[1]
-	return dirPath
+	return parts[1]
 }
 
 func main() {
 	dir := getFortunesDir()
-	fmt.Printf("Fortunes directory location: %s\n", dir)
+
+	var files []string
+
+	err := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+
+		// Discard directories
+		if info.IsDir() {
+			return nil
+		}
+
+		// Discard .dat files
+		if filepath.Ext(path) == ".dat" {
+			return nil
+		}
+
+		// Discard offensive fortunes under /off
+		if strings.Contains(path, "/off/") || strings.HasSuffix(path, "/off") {
+			return nil
+		}
+
+		files = append(files, path)
+		return nil
+	})
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Printf("Found %d fortune files in %s\n", len(files), dir)
 }
