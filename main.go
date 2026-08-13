@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io/ioutil"
 	"log"
 	"math/rand"
 	"os"
@@ -82,5 +83,16 @@ func main() {
 	rand.Seed(time.Now().UnixNano())
 	randomFile := files[rand.Intn(len(files))]
 
-	fmt.Printf("Selected random file: %s\n", randomFile)
+	content, err := ioutil.ReadFile(randomFile)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fortunes := strings.Split(string(content), "\n%\n")
+	if len(fortunes) == 0 {
+		log.Fatal("No fortunes found in file")
+	}
+
+	randomFortune := strings.TrimSpace(fortunes[rand.Intn(len(fortunes))])
+	fmt.Println(randomFortune)
 }
